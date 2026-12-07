@@ -696,16 +696,7 @@ applyPlotTheme();
 
 window.addEventListener('themechange', () => {
   applyPlotTheme();
-  const keepZoom = state.zoomRange;
-  if (state.files.length) {
-    rebuildAll();
-    // rebuildAll сбрасывает зум — после смены темы вернём его обратно
-    if (keepZoom && state.mode !== 'hist') {
-      state.zoomRange = keepZoom;
-      resetZoomBtn.disabled = false;
-      rebuildView();
-    }
-  }
+  if (state.files.length && (state.mode === 'hist' || window.Plotly?.newPlot)) rebuildView();
 });
 
 // scrollZoom выключен: колесо над графиком должно листать страницу (иначе при

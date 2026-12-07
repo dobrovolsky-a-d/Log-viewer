@@ -135,6 +135,11 @@ button { cursor: pointer; }
   background: var(--accent-soft);
   cursor: pointer;
 }
+.theme-button { font-size: 20px; line-height: 1; }
+.theme-button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
 .plot-touch-surface { display: none; }
 
 @media (pointer: coarse) {
@@ -163,7 +168,7 @@ button { cursor: pointer; }
     min-height: 48px;
     flex-wrap: wrap;
     gap: 4px;
-    padding: 4px 8px;
+    padding: 16px 8px 4px;
   }
   .topbar .mode-btn { min-height: 44px; padding-inline: 7px; }
   .mode-btn svg { display: none; }

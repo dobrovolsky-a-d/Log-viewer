@@ -75,6 +75,25 @@ sidebarToggle.addEventListener('click', () => {
   sidebarToggle.setAttribute('aria-expanded', String(!sidebar.classList.contains('collapsed')));
 });
 
+const themeButton = $('themeButton');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function updateThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  themeButton.setAttribute('aria-pressed', String(dark));
+  themeButton.firstElementChild.textContent = dark ? '\u2600' : '\u263E';
+  themeMeta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
+
+themeButton.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('dbr:viewer-theme', theme); } catch {}
+  updateThemeButton();
+  window.dispatchEvent(new Event('themechange'));
+});
+updateThemeButton();
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache:', error));
 }

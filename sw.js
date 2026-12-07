@@ -1,7 +1,7 @@
-const CACHE = 'dbr-log-viewer-v2';
+const CACHE = 'dbr-log-viewer-v3';
 const appFiles = [
-  './', './index.html', './mobile.css?v=2', './logviewer.css', './mobile.js',
-  './i18n.js', './dialog.js', './logviewer.js?v=2', './logviewer-tools.js',
+  './', './index.html', './mobile.css?v=3', './logviewer.css', './mobile.js?v=3',
+  './i18n.js', './dialog.js', './logviewer.js?v=3', './logviewer-tools.js',
   './plotly-basic-2.32.0.min.js', './manifest.webmanifest', './icon.png',
 ];
 
