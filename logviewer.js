@@ -267,6 +267,9 @@ function addFile(file) {
         // VCDS-файл может содержать несколько сессий — каждая становится отдельным логом
         const parts = isVCDSLog(text) ? parseVCDS(text) : [parseCSV(text)];
         const base = file.name.replace(/\.csv$/i, '');
+        if (!parts.length || parts.every(log => !log.rows.length || log.headers.length < 2)) {
+          throw new Error(tr('В CSV нет строк с данными и каналами', 'CSV has no data rows and channels'));
+        }
         parts.forEach(parsed => {
           const id = Date.now() + Math.random();
           // первый свободный цвет — после удаления файла новый не должен совпасть по цвету с оставшимся
@@ -1051,7 +1054,12 @@ function appendStackedCard(param) {
 // Быстрое удаление логов/параметров сносит div, пока Plotly его ещё дорисовывает, —
 // Plotly падает внутри себя. Для уже удалённого графика это не ошибка, для живого — да.
 function ignoreIfRemoved(div) {
-  return err => { if (div.isConnected) throw err; };
+  return err => {
+    if (!div.isConnected) return;
+    console.error(err);
+    const message = tr('Не удалось построить график', 'Could not draw the chart');
+    setImportStatus(err?.message ? `${message} — ${err.message}` : message);
+  };
 }
 
 function addStackedPlot(param) {
@@ -1846,9 +1854,34 @@ function rebuildAll() {
 
 // ─── EVENT HANDLERS ───────────────────────────────────────────────────────────
 
+async function ensurePlotly() {
+  if (window.Plotly?.newPlot) return;
+  const script = document.createElement('script');
+  const source = new URL($('plotlyScript').src);
+  source.searchParams.set('retry', '1');
+  script.src = source.href;
+  await new Promise(resolve => {
+    script.addEventListener('load', resolve, { once: true });
+    script.addEventListener('error', resolve, { once: true });
+    document.head.append(script);
+  });
+  if (!window.Plotly?.newPlot) {
+    throw new Error(tr('Не загрузился модуль графиков. Обнови страницу и открой лог снова.',
+      'The chart module did not load. Refresh the page and reopen the log.'));
+  }
+}
+
+function setImportStatus(message) {
+  const status = $('importStatus');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
 fileInput.addEventListener('change', async e => {
   const files = [...e.target.files];
   if (!files.length) return;
+  setImportStatus(tr('Читаю лог…', 'Reading log…'));
+  fileInput.disabled = true;
 
   const firstImport = state.files.length === 0;
   const failed = [];
@@ -1856,7 +1889,9 @@ fileInput.addEventListener('change', async e => {
     try { await addFile(f); }
     catch (err) { console.error('Parse error:', err); failed.push(`${f.name}: ${err.message}`); }
   }
-  if (failed.length) dbrDialog.alert(tr('Не удалось прочитать:\n', 'Could not read:\n') + failed.join('\n'));
+  setImportStatus(failed.length
+    ? tr('Не удалось прочитать CSV', 'Could not read CSV') + ' — ' + failed.join(' · ')
+    : '');
 
   // Ничего не выбрано (первый лог в сессии или после удаления всех) — поднимаем
   // прошлый выбор, но только те параметры, что реально есть в загруженных логах.
@@ -1875,7 +1910,21 @@ fileInput.addEventListener('change', async e => {
   }
 
   fileInput.value = '';
-  rebuildAll();
+  try {
+    if (state.selectedParams.size && state.mode !== 'hist') await ensurePlotly();
+    rebuildAll();
+  } catch (err) {
+    console.error(err);
+    setImportStatus(tr('Не удалось построить график', 'Could not draw the chart') + ' — ' + err.message);
+    return;
+  } finally {
+    fileInput.disabled = false;
+  }
+  if (!failed.length && state.selectedParams.size && matchMedia('(max-width: 700px)').matches) {
+    sidebar.classList.add('collapsed');
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+    window.scrollTo(0, 0);
+  }
 });
 
 $('selectAllBtn').addEventListener('click', () => {

@@ -118,15 +118,23 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .sidebar { top: 0; max-height: 100dvh; }
-.add-file-btn { position: relative; }
-.add-file-btn input {
-  position: absolute;
-  inset: 0;
+.file-picker-label { display: block; margin-bottom: 6px; }
+.file-picker {
+  display: block;
   width: 100%;
-  opacity: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+.file-picker::file-selector-button {
+  min-height: 44px;
+  margin-inline-end: 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
   cursor: pointer;
 }
-.add-file-btn:focus-within { outline: 2px solid var(--accent); }
 .plot-touch-surface { display: none; }
 
 @media (pointer: coarse) {
@@ -160,9 +168,16 @@ button { cursor: pointer; }
   .topbar .mode-btn { min-height: 44px; padding-inline: 7px; }
   .mode-btn svg { display: none; }
   .topbar .icon-btn, .topbar .sidebar-toggle { min-height: 44px; min-width: 44px; }
+  .topbar .sidebar-toggle { color: var(--accent); }
   .topbar-status { flex-basis: 100%; padding: 4px; }
   .log-viewer-scope .plots-wrap { padding: 8px; }
   .log-viewer-scope input:not([type="file"]), .log-viewer-scope select { font-size: 16px; }
-  .sidebar .add-file-btn, .sidebar .param-item { min-height: 44px; }
+  .sidebar .param-item { min-height: 44px; }
   .log-viewer-scope .crosshair-bar { position: static; }
+}
+
+.log-viewer-scope .import-status {
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
 }

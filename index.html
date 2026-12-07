@@ -9,11 +9,11 @@
   <link rel="icon" href="./icon.png">
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="stylesheet" href="./logviewer.css">
-  <link rel="stylesheet" href="./mobile.css">
+  <link rel="stylesheet" href="./mobile.css?v=2">
   <script defer src="./i18n.js"></script>
   <script defer src="./dialog.js"></script>
-  <script defer src="./plotly-2.32.0.min.js"></script>
-  <script defer src="./logviewer.js"></script>
+  <script defer id="plotlyScript" src="./plotly-basic-2.32.0.min.js"></script>
+  <script defer src="./logviewer.js?v=2"></script>
   <script defer src="./logviewer-tools.js"></script>
   <script defer src="./mobile.js"></script>
 </head>
@@ -33,11 +33,8 @@
     <!-- FILES -->
     <div class="sidebar-section">
       <div class="section-label" data-en="Files">Файлы</div>
-      <label class="add-file-btn" id="addFileLabel">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <span data-en="Add log">Добавить лог</span>
-        <input type="file" id="fileInput" accept=".csv,text/csv" multiple />
-      </label>
+      <label class="file-picker-label" for="fileInput">Добавить лог</label>
+      <input class="file-picker" type="file" id="fileInput" multiple>
       <div id="fileList" class="file-list"></div>
     </div>
 
@@ -99,9 +96,7 @@
 
     <!-- TOP BAR -->
     <header class="topbar">
-      <button class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Файлы и параметры" title="Скрыть/показать панель" data-en-title="Hide/show panel">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="4" width="14" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="8.25" width="14" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="12.5" width="14" height="1.5" rx=".75" fill="currentColor"/></svg>
-      </button>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Файлы и параметры" title="Скрыть/показать панель" data-en-title="Hide/show panel">Логи</button>
 
       <!-- MODE TOGGLE -->
       <div class="mode-toggle" id="modeToggle">
@@ -133,6 +128,8 @@
       <!-- Текст ставит logviewer.js (updateStatus) -->
       <div class="topbar-status" id="topbarStatus"></div>
     </header>
+
+    <p class="import-status" id="importStatus" role="status" hidden></p>
 
     <!-- CROSSHAIR INFO BAR -->
     <div class="crosshair-bar" id="crosshairBar" style="display:none">

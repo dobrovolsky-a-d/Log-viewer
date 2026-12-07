@@ -1,12 +1,12 @@
-const CACHE = 'dbr-log-viewer-v1';
+const CACHE = 'dbr-log-viewer-v2';
 const appFiles = [
-  './', './index.html', './mobile.css', './logviewer.css', './mobile.js',
-  './i18n.js', './dialog.js', './logviewer.js', './logviewer-tools.js',
-  './plotly-2.32.0.min.js', './manifest.webmanifest', './icon.png',
+  './', './index.html', './mobile.css?v=2', './logviewer.css', './mobile.js',
+  './i18n.js', './dialog.js', './logviewer.js?v=2', './logviewer-tools.js',
+  './plotly-basic-2.32.0.min.js', './manifest.webmanifest', './icon.png',
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(appFiles)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(appFiles.map(path => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
