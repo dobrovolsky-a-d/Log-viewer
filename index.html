@@ -1,59 +1,94 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DoKu Log Viewer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f4f6">
+  <title>DBR Log Viewer</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="stylesheet" href="./logviewer.css">
+  <link rel="stylesheet" href="./mobile.css">
+  <script defer src="./i18n.js"></script>
+  <script defer src="./dialog.js"></script>
+  <script defer src="./plotly-2.32.0.min.js"></script>
+  <script defer src="./logviewer.js"></script>
+  <script defer src="./logviewer-tools.js"></script>
+  <script defer src="./mobile.js"></script>
 </head>
 <body>
-
+<div id="tab-logviewer" >
+  <div class="log-viewer-scope">
 <div class="app">
 
   <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="logo">
-        <span class="logo-doku">DoKu</span>
-        <span class="logo-log">Log</span>
+        <span class="logo-log">DBR Log Viewer</span>
       </div>
-      <div class="logo-sub">Subaru Tuning Lab</div>
     </div>
 
     <!-- FILES -->
     <div class="sidebar-section">
-      <div class="section-label">Файлы</div>
+      <div class="section-label" data-en="Files">Файлы</div>
       <label class="add-file-btn" id="addFileLabel">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        Добавить лог
-        <input type="file" id="fileInput" accept=".csv" multiple style="display:none" />
+        <span data-en="Add log">Добавить лог</span>
+        <input type="file" id="fileInput" accept=".csv,text/csv" multiple />
       </label>
       <div id="fileList" class="file-list"></div>
+    </div>
+
+    <!-- FORMULAS (вычисляемые поля — logviewer-tools.js) -->
+    <div class="sidebar-section calc-section" id="calcSection" style="display:none">
+      <div class="section-label">
+        <span data-en="ƒ Formulas">ƒ Формулы</span>
+        <div class="param-actions">
+          <button class="link-btn" id="calcAddBtn" type="button" data-en="+ add">+ добавить</button>
+        </div>
+      </div>
+      <div id="calcList" class="calc-list"></div>
+      <div id="calcEditor" class="calc-editor" style="display:none"></div>
     </div>
 
     <!-- PARAMETERS -->
     <div class="sidebar-section params-section" id="paramsSection" style="display:none">
       <div class="section-label">
-        Параметры
+        <span data-en="Parameters">Параметры</span>
         <div class="param-actions">
-          <button class="link-btn" id="selectAllBtn">все</button>
+          <button class="link-btn" id="selectAllBtn" data-en="all">все</button>
           <span class="sep">·</span>
-          <button class="link-btn" id="deselectAllBtn">снять</button>
+          <button class="link-btn" id="deselectAllBtn" data-en="none">снять</button>
         </div>
       </div>
       <div id="paramSearch" class="param-search-wrap">
-        <input type="text" id="paramSearchInput" class="param-search" placeholder="Поиск параметра..." />
+        <input type="text" id="paramSearchInput" class="param-search" placeholder="Поиск параметра..." data-en-placeholder="Search parameter..." />
       </div>
       <div id="paramGroups" class="param-groups"></div>
     </div>
 
     <!-- OVERLAY SETTINGS (visible in overlay mode) -->
     <div class="sidebar-section" id="overlaySection" style="display:none">
-      <div class="section-label">Наложение</div>
-      <div class="overlay-tip">Выбранные параметры строятся на одном графике. Используй оси Y1/Y2 для разных диапазонов.</div>
+      <div class="section-label" data-en="Overlay">Наложение</div>
+      <!-- Текст подсказки ставит logviewer.js (зависит от числа файлов) -->
+      <div class="overlay-tip" id="overlayTip"></div>
+
+      <label class="overlay-sync-toggle" style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px;color:var(--text-dim);cursor:pointer;">
+        <input type="checkbox" id="syncByRpmToggle">
+        <span data-en="Sync runs by RPM (instead of time)">Синхронизировать заезды по RPM (вместо времени)</span>
+      </label>
+      <div id="rpmPullOpts" style="display:none;font-size:11px;color:var(--text-dim);margin:-4px 0 10px 24px;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span data-en="Throttle ≥">Дроссель ≥</span> <input type="number" id="pullMinTps" value="60" min="0" max="100" step="5" style="width:52px"> %
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span data-en="RPM span ≥">Размах RPM ≥</span> <input type="number" id="pullMinSpan" value="1500" min="200" step="100" style="width:64px">
+        </div>
+        <div id="pullInfo" style="color:var(--text-muted)"></div>
+      </div>
+
       <div id="axisAssign" class="axis-assign"></div>
     </div>
 
@@ -64,7 +99,7 @@
 
     <!-- TOP BAR -->
     <header class="topbar">
-      <button class="sidebar-toggle" id="sidebarToggle" title="Скрыть/показать панель">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Файлы и параметры" title="Скрыть/показать панель" data-en-title="Hide/show panel">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="4" width="14" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="8.25" width="14" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="12.5" width="14" height="1.5" rx=".75" fill="currentColor"/></svg>
       </button>
 
@@ -72,25 +107,31 @@
       <div class="mode-toggle" id="modeToggle">
         <button class="mode-btn active" data-mode="stacked" id="modeStacked">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="14" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
-          Стек
+          <span data-en="Stack">Стек</span>
         </button>
         <button class="mode-btn" data-mode="overlay" id="modeOverlay">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 13 L5 5 L9 9 L13 3 L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 13 L4 8 L7 10 L11 5 L15 8" stroke="#888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 1.5"/></svg>
           Overlay
         </button>
+        <button class="mode-btn" data-mode="hist" id="modeHist" title="Гистограмма: среднее/мин/макс параметра по ячейкам таблицы (RPM × нагрузка)" data-en-title="Histogram: average/min/max of a parameter per table cell (RPM × load)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6h13M1.5 10.5h13M6 1.5v13M10.5 1.5v13" stroke="currentColor" stroke-width="1.2"/><rect x="6" y="6" width="4.5" height="4.5" fill="currentColor" opacity=".5"/></svg>
+          <span data-en="Histogram">Гистограмма</span>
+        </button>
       </div>
 
       <!-- ZOOM CONTROLS -->
       <div class="zoom-controls" id="zoomControls">
-        <button class="icon-btn" id="resetZoomBtn" title="Сбросить зум" disabled>
+        <button class="icon-btn" id="resetZoomBtn" title="Сбросить зум" data-en-title="Reset zoom" disabled>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 2h4v4M14 14h-4v-4M2 2l4.5 4.5M14 14l-4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
         <button class="icon-btn" id="syncZoomBtn" title="Синхронизировать зум" disabled>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8a7 7 0 1 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M1 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <button class="icon-btn knock-btn" id="knockBtn" title="Подсветка кнока (Subaru: Feedback Knock Correction &lt; 0 · VW: откат угла зажигания по цилиндрам)" data-en-title="Highlight knock (Subaru: Feedback Knock Correction &lt; 0 · VW: per-cylinder timing retard)" data-en="Knock" disabled>Кнок</button>
       </div>
 
-      <div class="topbar-status" id="topbarStatus">Загрузите CSV-лог RomRaider / EcuFlash</div>
+      <!-- Текст ставит logviewer.js (updateStatus) -->
+      <div class="topbar-status" id="topbarStatus"></div>
     </header>
 
     <!-- CROSSHAIR INFO BAR -->
@@ -103,17 +144,18 @@
     <div class="plots-wrap" id="plotsWrap">
       <div class="empty-state" id="emptyState">
         <div class="empty-icon">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="4" y="28" width="6" height="14" rx="1.5" fill="#2563eb" opacity=".25"/><rect x="14" y="18" width="6" height="24" rx="1.5" fill="#2563eb" opacity=".45"/><rect x="24" y="10" width="6" height="32" rx="1.5" fill="#2563eb" opacity=".65"/><rect x="34" y="20" width="6" height="22" rx="1.5" fill="#2563eb" opacity=".85"/></svg>
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="4" y="28" width="6" height="14" rx="1.5" fill="currentColor" opacity=".25"/><rect x="14" y="18" width="6" height="24" rx="1.5" fill="currentColor" opacity=".45"/><rect x="24" y="10" width="6" height="32" rx="1.5" fill="currentColor" opacity=".65"/><rect x="34" y="20" width="6" height="22" rx="1.5" fill="currentColor" opacity=".85"/></svg>
         </div>
-        <div class="empty-title">Нет данных</div>
-        <div class="empty-desc">Добавь CSV-лог через панель слева.<br/>Поддерживается RomRaider и EcuFlash.</div>
+        <div class="empty-title" data-en="No data">Нет данных</div>
+        <div class="empty-desc">Открой CSV из «Файлов». Поддерживаются логи RomRaider и VCDS.</div>
       </div>
       <div id="plotsContainer" class="plots-container"></div>
     </div>
 
   </div>
 </div>
+  </div>
+</div>
 
-<script src="script.js"></script>
 </body>
 </html>

@@ -1,0 +1,168 @@
+:root {
+  --bg:           #f3f4f6;
+  --surface:      #ffffff;
+  --surface2:     #f5f6f8;
+  --border:       #dfe2e7;
+  --border-light: #cdd1d8;
+  --text:         #1c1f24;
+  --text-dim:     #464b55;
+  --text-muted:   #7a808c;
+
+  --accent:       #2f6fed;
+  --accent-hover: #245bd0;
+  --accent-soft:  rgba(47,111,237,.10);
+  --accent-glow:  rgba(47,111,237,.18);
+  --on-accent:    #ffffff;
+
+  --green:  #16a34a;
+  --yellow: #d97706;
+  --red:    #dc2626;
+
+  --green-soft:  rgba(22,163,74,.12);
+  --yellow-soft: rgba(217,119,6,.12);
+  --red-soft:    rgba(220,38,38,.10);
+
+  /* ячейки таблиц */
+  --cell-border: #e3e6ea;
+  --cell-model-bg: #eceef1;
+  --cell-model-fg: #9aa0aa;
+  --cell-axis-bg:  #f0f2f5;
+
+  --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --radius: 6px;
+  --radius-lg: 8px;
+
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --logo-filter: none;
+  color-scheme: light;
+
+  /* анимации — короткие, чтобы инструмент не "плавал" */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur: .15s;
+
+  /* для плавного раскрытия <details> до height:auto (Chrome/Edge) */
+  interpolate-size: allow-keywords;
+}
+
+:root[data-theme="dark"] {
+  --bg:           #0f1115;
+  --surface:      #171a20;
+  --surface2:     #1e222a;
+  --border:       #2a2f39;
+  --border-light: #363c48;
+  --text:         #e4e7ec;
+  --text-dim:     #a7aebb;
+  --text-muted:   #717888;
+
+  --accent:       #5b8cff;
+  --accent-hover: #769eff;
+  --accent-soft:  rgba(91,140,255,.12);
+  --accent-glow:  rgba(91,140,255,.20);
+  --on-accent:    #ffffff;
+
+  --green:  #22c55e;
+  --yellow: #f59e0b;
+  --red:    #ef4444;
+
+  --green-soft:  rgba(34,197,94,.14);
+  --yellow-soft: rgba(245,158,11,.14);
+  --red-soft:    rgba(239,68,68,.14);
+
+  --cell-border: #2a2f39;
+  --cell-model-bg: #1b1e25;
+  --cell-model-fg: #5f6675;
+  --cell-axis-bg:  #1e222a;
+
+  --shadow: none;
+
+  /* тёмные буквы лого → светлые, красный остаётся красным */
+  --logo-filter: invert(1) hue-rotate(180deg) brightness(1.1);
+  color-scheme: dark;
+}
+
+.dlg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 12, 16, .45);
+}
+.dlg {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .25);
+}
+.dlg-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.dlg-input { width: 100%; margin-top: 12px; box-sizing: border-box; }
+.dlg-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.sidebar { top: 0; max-height: 100dvh; }
+.add-file-btn { position: relative; }
+.add-file-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.add-file-btn:focus-within { outline: 2px solid var(--accent); }
+.plot-touch-surface { display: none; }
+
+@media (pointer: coarse) {
+  .plot-touch-surface {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    touch-action: pan-y;
+  }
+}
+
+@media (max-width: 700px) {
+  .log-viewer-scope { border: 0; border-radius: 0; }
+  .app, .main { display: block; }
+  .sidebar, .sidebar.collapsed {
+    position: static;
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+  .sidebar.collapsed { display: none; }
+  .sidebar-header { padding: 12px 14px; }
+  .topbar {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .topbar .mode-btn { min-height: 44px; padding-inline: 7px; }
+  .mode-btn svg { display: none; }
+  .topbar .icon-btn, .topbar .sidebar-toggle { min-height: 44px; min-width: 44px; }
+  .topbar-status { flex-basis: 100%; padding: 4px; }
+  .log-viewer-scope .plots-wrap { padding: 8px; }
+  .log-viewer-scope input:not([type="file"]), .log-viewer-scope select { font-size: 16px; }
+  .sidebar .add-file-btn, .sidebar .param-item { min-height: 44px; }
+  .log-viewer-scope .crosshair-bar { position: static; }
+}
