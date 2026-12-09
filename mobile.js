@@ -59,9 +59,7 @@ function attachTouchChart(div) {
     const axis = div._fullLayout.xaxis;
     const pixel = axisPixel(touch.clientX);
     if (pixel < 0 || pixel > axis._length) return;
-    const value = axis.p2l(pixel);
-    updateCrosshairBar(value);
-    togglePinAt(div, value);
+    togglePinAt(div, axis.p2l(pixel));
     event.preventDefault();
   }, { passive: false });
 

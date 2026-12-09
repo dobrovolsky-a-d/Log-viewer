@@ -42,7 +42,7 @@ const state = {
   zoomRange: null,    // { xMin, xMax }
   syncZoom: true,     // в стеке почти всегда нужна — включена по умолчанию
   showKnock: true,    // подсветка участков кнока
-  pins: [],           // закреплённые кликом точки: [{ x, seq }] — x во времени (или RPM в режиме RPM)
+  pinX: null,         // одна закреплённая точка на текущей оси (время или RPM)
   syncByRpm: false,   // overlay mode: align multiple runs by RPM instead of time
   pullMinTps: 60,     // RPM-режим: порог дросселя для разгона, %
   pullMinSpan: 1500,  // RPM-режим: минимальный размах оборотов разгона
@@ -603,7 +603,7 @@ function onParamChange(param, selected) {
     if (selected) addStackedPlot(param);
     else removeStackedPlot(param);
   }
-  if (hasPins()) renderPinBar(); // Δ по точкам — по актуальному набору параметров
+
   updateStatus();
 }
 
@@ -1038,7 +1038,7 @@ function appendStackedCard(param) {
     attachZoomSync(div, param);
     attachCrosshair(div, param);
     state.plots.push({ div, param });
-    if (hasPins()) drawPin(); // новый график сразу с закреплённой точкой
+    if (hasPin()) drawPin(); // новый график сразу с закреплённой точкой
   }).catch(ignoreIfRemoved(div));
 }
 
@@ -1242,7 +1242,7 @@ function buildOverlay() {
     attachZoomSync(div, '__overlay__');
     attachCrosshair(div, '__overlay__');
     state.plots.push({ div, param: '__overlay__' });
-    if (hasPins()) drawPin();
+    if (hasPin()) drawPin();
   }).catch(ignoreIfRemoved(div));
 }
 
@@ -1278,7 +1278,7 @@ function attachZoomSync(div, param) {
     // после зума/пана координаты линии кроссхейра устарели; закреплённую точку
     // пересчитываем под новый масштаб
     div.querySelectorAll('.lv-xline, .lv-vlabel').forEach(l => { l.style.display = 'none'; });
-    if (hasPins()) requestAnimationFrame(drawPin);
+    if (hasPin()) requestAnimationFrame(drawPin);
     if (_zoomLock) return;
     const x0 = data['xaxis.range[0]'];
     const x1 = data['xaxis.range[1]'];
@@ -1369,196 +1369,62 @@ function drawCrosshairLines(xVal) {
   });
 }
 
-// ─── PINS (закреплённые точки) ────────────────────────────────────────────────
-// Клик по графику ставит сплошную линию в этот момент на ВСЕХ графиках, с подписями
-// значений — чтобы смотреть один момент времени на разных параметрах. До 2 точек
-// (третья мешала — для разницы хватает двух); буквы A/B — по времени слева направо,
-// Δ A→B — в строке сверху (время) и в заголовках графиков (параметры).
-// Курсорный пунктир работает как обычно. Третий клик переносит самую старую точку.
-// Снять точку: клик по её линии или ✕ на её плашке; все — Esc.
-
-const MAX_PINS = 2;
-const PIN_COLORS = ['#38bdf8', '#f472b6']; // по букве: A, B
-const PIN_HIT_PX = 6;  // клик ближе этого к линии — попадание в неё (снять)
-let _pinSeq = 0;
-
-const hasPins = () => state.pins.length > 0;
-// точки по времени: [{ x, seq, letter, color, slot }]
-function sortedPins() {
-  return [...state.pins].sort((a, b) => a.x - b.x)
-    .map((p, i) => ({ ...p, slot: i, letter: 'AB'[i], color: PIN_COLORS[i] }));
-}
+const PIN_COLOR = '#38bdf8';
+const PIN_HIT_PX = 6;
+const hasPin = () => state.pinX !== null;
 
 function togglePinAt(div, x) {
-  const xa = div._fullLayout && div._fullLayout.xaxis;
-  const hit = xa && state.pins.find(p => Math.abs(xa.l2p(p.x) - xa.l2p(x)) <= PIN_HIT_PX);
-  if (hit) {
-    state.pins = state.pins.filter(p => p !== hit);
-  } else {
-    // точка сверх MAX_PINS вытесняет самую старую из поставленных
-    if (state.pins.length >= MAX_PINS) {
-      const oldest = state.pins.reduce((a, b) => (a.seq < b.seq ? a : b));
-      state.pins = state.pins.filter(p => p !== oldest);
-    }
-    state.pins.push({ x, seq: ++_pinSeq });
+  const axis = div._fullLayout?.xaxis;
+  if (hasPin() && axis && Math.abs(axis.l2p(state.pinX) - axis.l2p(x)) <= PIN_HIT_PX) {
+    clearPin();
+    return;
   }
+  state.pinX = x;
+  updateCrosshairBar(x);
   drawPin();
 }
 
-function removePin(seq) {
-  state.pins = state.pins.filter(p => p.seq !== seq);
+function clearPin() {
+  state.pinX = null;
   drawPin();
-}
-
-function clearPins() {
-  state.pins = [];
-  drawPin();
-}
-
-// Совместимость с местами, где точка сбрасывается целиком (смена оси, удаление логов)
-function setPin(x) {
-  if (x === null) clearPins();
+  crosshairBar.style.display = 'none';
 }
 
 function drawPin() {
-  const pins = sortedPins();
-  state.plots.forEach(p => {
-    for (let slot = 0; slot < MAX_PINS; slot++) {
-      const pin = pins[slot];
-      const px = placeVLine(p, `lv-pinline lv-pinline-${slot}`, 'z-index:6;', pin ? pin.x : null);
-      const line = p.div.querySelector(`.lv-pinline-${slot}`);
-      if (line && pin) {
-        line.style.borderLeft = `2px solid ${pin.color}`;
-        line.dataset.letter = pin.letter;
-        line.style.setProperty('--pin-color', pin.color);
-      }
-      // подписи значений — только в стеке (в overlay значения даёт тултип Plotly)
-      if (state.mode === 'stacked') drawValueLabels(p, pin ? pin.x : null, pin ? px : null, pin || { slot });
-    }
+  state.plots.forEach(plot => {
+    const px = placeVLine(plot, 'lv-pinline', `border-left:2px solid ${PIN_COLOR};z-index:6;`, state.pinX);
+    if (state.mode === 'stacked') drawValueLabels(plot, state.pinX, px, true);
   });
   renderPinBar();
 }
 
-// Значение параметра лога в момент x (по времени канала; null — лог там не идёт)
-function valueAtTime(file, param, x) {
-  const i = findIndexNear(getTimeX(file, param), x);
-  if (i === -1) return null;
-  const v = getY(file, param)[i];
-  return v === undefined ? null : v;
-}
-
-// Строка точек над графиками: плашки «A 12.345 с ✕» и Δ между соседними точками
 function renderPinBar() {
-  let bar = $('pinBar');
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'pinBar';
-    bar.className = 'pin-bar';
-    crosshairBar.appendChild(bar);
-  }
-  const pins = sortedPins();
-  bar.innerHTML = '';
-  bar.style.display = pins.length ? '' : 'none';
-  if (!pins.length) return;
+  const bar = $('pinBar');
+  bar.style.display = hasPin() ? '' : 'none';
+  if (!hasPin()) return;
   crosshairBar.style.display = 'flex';
-
   const rpmAxis = state.mode === 'overlay' && state.syncByRpm;
-  const unitX = rpmAxis ? 'rpm' : tr('с', 's');
-  const fmtX = v => v.toFixed(rpmAxis ? 0 : 3);
-  const el = (tag, cls, text) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  };
-
-  pins.forEach(pin => {
-    const chip = el('button', 'pin-chip');
-    chip.type = 'button';
-    chip.style.setProperty('--pin-color', pin.color);
-    chip.title = tr('Снять точку (Esc — снять все)', 'Remove the point (Esc removes all)');
-    chip.append(el('b', '', pin.letter), document.createTextNode(` ${fmtX(pin.x)} ${unitX} ✕`));
-    chip.addEventListener('click', () => removePin(pin.seq));
-    bar.appendChild(chip);
-  });
-
-  // Здесь только Δ времени между соседними точками. Δ параметров — в заголовке
-  // каждого графика (renderPlotDeltas): все Δ одной строкой читались как каша.
-  for (let i = 0; i + 1 < pins.length; i++) {
-    const a = pins[i], b = pins[i + 1];
-    const block = el('span', 'pin-delta');
-    block.append(el('span', 'pin-delta-head', `${a.letter}→${b.letter}`),
-                 el('span', 'pin-delta-x', `${fmtX(b.x - a.x)} ${unitX}`));
-    bar.appendChild(block);
-  }
-  renderPlotDeltas(pins);
+  const unit = rpmAxis ? 'rpm' : tr('с', 's');
+  $('pinChip').textContent = `${state.pinX.toFixed(rpmAxis ? 0 : 3)} ${unit} ✕`;
 }
 
-// Δ параметра между соседними точками — в заголовке его графика (стек):
-// «A→B +115 · B→C +838 rpm». При нескольких логах — значение каждого его цветом.
-function renderPlotDeltas(pins = sortedPins()) {
-  const rpmAxis = state.mode === 'overlay' && state.syncByRpm;
-  const multiFile = state.files.length > 1;
-  plotsContainer.querySelectorAll('.plot-card[data-param]').forEach(card => {
-    const param = card.dataset.param;
-    const title = card.querySelector('.plot-title');
-    if (!title) return;
-    let box = title.querySelector('.plot-title-delta');
-    if (!box) {
-      box = document.createElement('span');
-      box.className = 'plot-title-delta';
-      title.insertBefore(box, title.querySelector('.plot-title-minmax'));
-    }
-    box.innerHTML = '';
-    if (rpmAxis || pins.length < 2) {
-      box.style.display = 'none';
-      title.classList.remove('has-delta');
-      return;
-    }
-
-    for (let i = 0; i + 1 < pins.length; i++) {
-      const a = pins[i], b = pins[i + 1];
-      const vals = [];
-      state.files.forEach(file => {
-        const va = valueAtTime(file, param, a.x), vb = valueAtTime(file, param, b.x);
-        if (va === null || vb === null) return;
-        const d = +(vb - va).toFixed(3);
-        const s = document.createElement('b');
-        s.textContent = (d > 0 ? '+' : '') + formatCrosshairValue(d);
-        if (multiFile) s.style.color = file.color;
-        vals.push(s);
-      });
-      if (!vals.length) continue;
-      if (box.childNodes.length) box.appendChild(document.createTextNode(' · '));
-      const head = document.createElement('span');
-      head.className = 'pd-head';
-      head.textContent = `${a.letter}→${b.letter} `;
-      box.appendChild(head);
-      vals.forEach((v, k) => { if (k) box.appendChild(document.createTextNode(' / ')); box.appendChild(v); });
-    }
-    const unit = getUnitForParam(param);
-    if (unit && box.childNodes.length) box.appendChild(document.createTextNode(' ' + unit));
-    box.style.display = box.childNodes.length ? '' : 'none';
-    title.classList.toggle('has-delta', box.childNodes.length > 0);
-  });
-}
+$('pinChip').addEventListener('click', clearPin);
 
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || !hasPins()) return;
+  if (e.key !== 'Escape' || !hasPin()) return;
   // Esc только когда открыт логгер
   const tab = document.getElementById('tab-logviewer');
   if (tab && tab.offsetParent === null) return;
-  clearPins();
+  clearPin();
 });
 
 // Подписи значений у курсора: на каждом графике стека, по одной на лог, рядом с точкой
 // линии. Так два графика можно сравнить глазами, не бегая к строке значений сверху.
-// pinned — подписи закреплённой точки { slot, letter, color }: свой набор элементов и стиль.
-function drawValueLabels(p, xVal, px, pinned = null) {
+// Для метки и для курсора используются отдельные подписи.
+function drawValueLabels(p, xVal, px, pinned = false) {
   const fl = p.div._fullLayout;
   if (!fl || !fl.yaxis) return;
-  // у каждой закреплённой точки (A/B/C) свой набор подписей
-  const key = pinned ? `_lvPinLabels${pinned.slot}` : '_lvLabels';
+  const key = pinned ? '_lvPinLabels' : '_lvLabels';
   if (!p.div[key]) p.div[key] = [];
   const pool = p.div[key];
   const multiFile = state.files.length > 1;
@@ -1603,14 +1469,6 @@ function drawValueLabels(p, xVal, px, pinned = null) {
     el.style.left = (fl.margin.l + px + (flip ? -6 : 6)) + 'px';
     el.style.transform = flip ? 'translateX(-100%)' : '';
     el.innerHTML = '';
-    if (pinned && pinned.letter) {
-      // буква точки цветом её линии — видно, к какой из A/B/C относится значение
-      const l = document.createElement('span');
-      l.className = 'lv-vlabel-letter';
-      l.style.background = pinned.color;
-      l.textContent = pinned.letter;
-      el.appendChild(l);
-    }
     const v = document.createElement('span');
     v.className = 'lv-vlabel-val';
     v.textContent = formatCrosshairValue(it.y);
@@ -1812,7 +1670,7 @@ function rebuildAll() {
     clearPlotsContainer();
     state.plots = [];
     showEmpty(true);
-    setPin(null);
+    clearPin();
     crosshairBar.style.display = 'none'; // иначе висят значения удалённого лога
     resetZoomBtn.disabled = true;
     syncZoomBtn.disabled = true;
@@ -1939,7 +1797,7 @@ const modeHist = $('modeHist');
 function setMode(mode) {
   if (state.mode === mode) return;
   // overlay по RPM ↔ остальные виды по времени: у точек другие единицы оси
-  if (state.syncByRpm && (state.mode === 'overlay' || mode === 'overlay')) setPin(null);
+  if (state.syncByRpm && (state.mode === 'overlay' || mode === 'overlay')) clearPin();
   state.mode = mode;
   [modeStacked, modeOverlay, modeHist].forEach(b => { if (b) b.classList.toggle('active', b.dataset.mode === mode); });
   rebuildAll();
@@ -1973,7 +1831,7 @@ knockBtn.addEventListener('click', () => {
 if (syncByRpmToggle) {
   syncByRpmToggle.addEventListener('change', () => {
     state.syncByRpm = syncByRpmToggle.checked;
-    setPin(null); // точка была в секундах, а ось теперь в RPM (или наоборот)
+    clearPin(); // точка была в секундах, а ось теперь в RPM (или наоборот)
     state.zoomRange = null; // старый диапазон зума в секундах бессмысленен в шкале RPM
     $('rpmPullOpts').style.display = state.syncByRpm ? '' : 'none';
 
@@ -2002,13 +1860,13 @@ sidebarToggle.addEventListener('click', () => {
   sidebar.classList.toggle('collapsed');
   setTimeout(() => {
     state.plots.forEach(p => Plotly.Plots.resize(p.div));
-    if (hasPins()) requestAnimationFrame(drawPin);
+    if (hasPin()) requestAnimationFrame(drawPin);
   }, 220);
 });
 
 // Ширина графиков поменялась — закреплённую точку пересчитываем в новые пиксели
 window.addEventListener('resize', () => {
-  if (hasPins()) setTimeout(drawPin, 150);
+  if (hasPin()) setTimeout(drawPin, 150);
 });
 
 // Графики, построенные пока вкладка была скрыта, имеют неверную ширину — подгоняем при открытии
@@ -2016,7 +1874,7 @@ const lvTabBtn = document.querySelector('[data-tab="tab-logviewer"]');
 if (lvTabBtn) lvTabBtn.addEventListener('click', () => {
   requestAnimationFrame(() => {
     state.plots.forEach(p => Plotly.Plots.resize(p.div));
-    if (hasPins()) requestAnimationFrame(drawPin);
+    if (hasPin()) requestAnimationFrame(drawPin);
   });
 });
 

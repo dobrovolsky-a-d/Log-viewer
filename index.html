@@ -16,14 +16,14 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.png">
   <link rel="apple-touch-icon" href="./icon.png">
-  <link rel="stylesheet" href="./logviewer.css">
+  <link rel="stylesheet" href="./logviewer.css?v=4">
   <link rel="stylesheet" href="./mobile.css?v=3">
   <script defer src="./i18n.js"></script>
   <script defer src="./dialog.js"></script>
   <script defer id="plotlyScript" src="./plotly-basic-2.32.0.min.js"></script>
-  <script defer src="./logviewer.js?v=3"></script>
+  <script defer src="./logviewer.js?v=4"></script>
   <script defer src="./logviewer-tools.js"></script>
-  <script defer src="./mobile.js?v=3"></script>
+  <script defer src="./mobile.js?v=4"></script>
 </head>
 <body>
 <div id="tab-logviewer" >
@@ -148,6 +148,9 @@
     <div class="crosshair-bar" id="crosshairBar" style="display:none">
       <div class="crosshair-time" id="crosshairTime">—</div>
       <div class="crosshair-values" id="crosshairValues"></div>
+      <div class="pin-bar" id="pinBar" style="display:none">
+        <button class="pin-chip" id="pinChip" type="button" aria-label="Снять метку"></button>
+      </div>
     </div>
 
     <!-- PLOTS AREA -->

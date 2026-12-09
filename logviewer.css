@@ -597,31 +597,6 @@
 .lv-vlabel-pin { z-index: 7; }
 .lv-vlabel-pin .lv-vlabel-val,
 .lv-vlabel-pin .lv-vlabel-name { color: #0d0f14; }
-.lv-vlabel-letter {
-  align-self: center;
-  margin-left: -3px;
-  padding: 0 3px;
-  border-radius: 2px;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 12px;
-  color: #0d0f14;
-}
-
-/* буква точки над её линией */
-.lv-pinline::before {
-  content: attr(data-letter);
-  position: absolute;
-  top: -1px;
-  left: 1px;
-  padding: 0 4px;
-  font: 700 10px var(--font-mono);
-  line-height: 13px;
-  color: #0d0f14;
-  background: var(--pin-color);
-  border-radius: 0 3px 3px 0;
-}
-
 /* строка закреплённых точек — второй ряд строки значений, на всю ширину */
 .crosshair-bar { flex-wrap: wrap; row-gap: 6px; }
 .pin-bar {
@@ -639,25 +614,13 @@
   font: 500 11px var(--font-mono);
   color: var(--text);
   background: transparent;
-  border: 1px solid var(--pin-color);
+  border: 1px solid #38bdf8;
   border-left-width: 4px;
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
 }
-.pin-chip b { color: var(--pin-color); }
 .pin-chip:hover { background: var(--surface); }
-/* «A→B 6.303 с» — только Δ времени; Δ параметров — в заголовках графиков */
-.pin-delta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.pin-delta-head { font-weight: 700; color: var(--text-dim); }
-.pin-delta-x { color: var(--yellow); font-weight: 600; }
 
 .cv-name {
   font-size: 11px;
@@ -743,16 +706,6 @@
 }
 
 /* Δ параметра между закреплёнными точками — справа в заголовке, перед min/max */
-.plot-title-delta {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.plot-title-delta b { color: var(--text); font-weight: 600; }
-.plot-title-delta .pd-head { color: var(--text-dim); font-weight: 600; }
-.plot-title.has-delta .plot-title-minmax { margin-left: 8px; }
-
 .plot-div {
   width: 100%;
   height: 200px;
